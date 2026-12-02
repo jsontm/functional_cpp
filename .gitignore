@@ -2,3 +2,9 @@
 .vscode/
 a.out
 workspace.code-workspace
+build/
+cmake-build-*/
+compile_commands.json
+*.o
+*.obj
+*.exe
