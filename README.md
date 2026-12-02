@@ -115,7 +115,7 @@ Run any individual example directly from the build directory:
   # Option 1: use a local RxCpp checkout
   cmake -B build -DRXCPP_INCLUDE_DIR=/path/to/RxCpp/Rx/v2/src
 
-  # Option 2: download RxCpp headers automatically
+  # Option 2: download RxCpp headers automatically (includes a GCC 15+ / Clang 19+ header fix)
   cmake -B build -DFETCH_RXCPP=ON
   ```
 - Optional build toggles:

@@ -70,13 +70,20 @@ endif()
 
 # --- Optional Boost.Hana example ---
 if(BUILD_BOOST_EXAMPLES)
-    find_package(Boost QUIET)
-    if(Boost_FOUND)
+    find_package(Boost CONFIG QUIET)
+    if(Boost_FOUND AND TARGET Boost::headers)
         add_functional_example(boost_hana_example "boost_hana_example/main.cpp")
-        target_include_directories(boost_hana_example SYSTEM PRIVATE ${Boost_INCLUDE_DIRS})
+        target_link_libraries(boost_hana_example PRIVATE Boost::headers)
         message(STATUS "Boost found (${Boost_VERSION}): building boost_hana_example")
     else()
-        message(STATUS "Boost not found: skipping boost_hana_example (install libboost-dev or Boost headers to enable)")
+        find_path(BOOST_HANA_INCLUDE_DIR NAMES boost/hana.hpp)
+        if(BOOST_HANA_INCLUDE_DIR)
+            add_functional_example(boost_hana_example "boost_hana_example/main.cpp")
+            target_include_directories(boost_hana_example SYSTEM PRIVATE "${BOOST_HANA_INCLUDE_DIR}")
+            message(STATUS "Boost.Hana headers found at ${BOOST_HANA_INCLUDE_DIR}: building boost_hana_example")
+        else()
+            message(STATUS "Boost not found: skipping boost_hana_example (install libboost-dev or Boost headers to enable)")
+        endif()
     endif()
 endif()
 
@@ -105,6 +112,23 @@ if(BUILD_RXCPP_EXAMPLES)
             GIT_SHALLOW TRUE
         )
         set(RXCPP_FOUND_DIR "${rxcpp_SOURCE_DIR}/Rx/v2/src")
+
+        # Upstream RxCpp v4.1.1 declares `const rxu::error_ptr ep;` while assigning to it
+        # in `on_error_notification::operator=`, which GCC 15+ and Clang 19+ reject
+        # (see ReactiveX/RxCpp#611 and #612). Patch the fetched header in place.
+        set(RXCPP_NOTIFICATION_HPP "${RXCPP_FOUND_DIR}/rxcpp/rx-notification.hpp")
+        if(EXISTS "${RXCPP_NOTIFICATION_HPP}")
+            file(READ "${RXCPP_NOTIFICATION_HPP}" RXCPP_NOTIF_CONTENT)
+            string(REPLACE
+                "const rxu::error_ptr ep;"
+                "rxu::error_ptr ep;"
+                RXCPP_NOTIF_PATCHED
+                "${RXCPP_NOTIF_CONTENT}"
+            )
+            if(NOT RXCPP_NOTIF_PATCHED STREQUAL RXCPP_NOTIF_CONTENT)
+                file(WRITE "${RXCPP_NOTIFICATION_HPP}" "${RXCPP_NOTIF_PATCHED}")
+            endif()
+        endif()
     endif()
 
     if(RXCPP_FOUND_DIR)
